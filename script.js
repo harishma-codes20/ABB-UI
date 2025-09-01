@@ -209,68 +209,84 @@ END_PROGRAM`
 
     // Functions
     function sendPrompt() {
-        const prompt = promptInput.value.trim();
-        if (prompt === '') return;
+    const prompt = promptInput.value.trim();
+    if (prompt === '') return;
 
-        // Add user message to chat
-        addMessage('user', prompt);
-        
-        // Clear input
-        promptInput.value = '';
-        
-        // Simulate AI processing
-        showTypingIndicator();
-        
-        // Analyze prompt for keywords to determine which default program to use
-        const promptLower = prompt.toLowerCase();
-        let programType = currentDefaultProgram;
-        let responseMessage = '';
-        
-        // Simple keyword matching to select appropriate program
-        if (promptLower.includes('temperature') || promptLower.includes('heat') || promptLower.includes('cooling')) {
-            programType = 'temperature';
-            responseMessage = 'I\'ve generated a temperature control program based on your requirements. This program handles heating and cooling based on temperature setpoints and hysteresis.';
-        } else if (promptLower.includes('motor') || promptLower.includes('start') || promptLower.includes('stop') || promptLower.includes('speed')) {
-            programType = 'motor';
-            responseMessage = 'I\'ve created a motor control program that includes start/stop functionality, emergency stop, and speed control features.';
-        } else if (promptLower.includes('count') || promptLower.includes('counter') || promptLower.includes('increment')) {
-            programType = 'counter';
-            responseMessage = 'I\'ve generated a counter program with rising edge detection that counts pulses and includes a reset function.';
-        } else {
-            // Default response if no specific keywords are found
-            responseMessage = `I've generated a ${currentDefaultProgram} control program based on your requirements. You can view, copy, or download it from the panel on the right.`;
-        }
-        
-        // Update current program if it was changed based on the prompt
-        if (programType !== currentDefaultProgram) {
-            currentDefaultProgram = programType;
-            
-            // Update active button
-            document.querySelectorAll('.program-btn').forEach(btn => {
-                if (btn.getAttribute('data-program') === programType) {
-                    btn.classList.add('active');
-                } else {
-                    btn.classList.remove('active');
-                }
-            });
-        }
-        
-        // Simulate response after a delay (in a real app, this would be an API call)
-        setTimeout(() => {
-            removeTypingIndicator();
-            
-            // Add AI response
-            addMessage('assistant', responseMessage);
-            
-            // Add a follow-up message with usage instructions
-            setTimeout(() => {
-                addMessage('assistant', 'You can switch between Structured Text and Ladder Logic formats using the selector above the code. Feel free to ask if you need any modifications to the program.');
-            }, 1000);
-            
-            // Update code output
-            updateCodeOutput(formatSelector.value);
-        }, 1500);
+    // This is the line that adds your message to the chat window
+    addMessage('user', prompt);
+
+    // --- START: ADDED CODE FOR N8N ---
+    // Prepare data for n8n. We use the 'prompt' variable.
+    const data = {
+        prompt: prompt, // Send the text from the input
+        sessionId: "my-conversation-1" // Keep the session ID for memory
+    };
+
+    // Send the data to your n8n webhook
+    fetch('http://localhost:5678/webhook-test/plc-generator?sessionId=my-conversation-1', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        console.log('n8n response:', result);
+        // TODO: You can add logic here to display the AI response
+    })
+    .catch(error => console.error('Error sending to n8n:', error));
+    // --- END: ADDED CODE FOR N8N ---
+
+    // Clear input
+    promptInput.value = '';
+
+    // Simulate AI processing
+    showTypingIndicator();
+
+    // The rest of your function can stay the same for now
+    // NOTE: The code below this comment is now just for visual simulation
+    // In the future, you will replace it with the actual response from n8n.
+    const promptLower = prompt.toLowerCase();
+    let programType = currentDefaultProgram;
+    let responseMessage = '';
+    
+    if (promptLower.includes('temperature') || promptLower.includes('heat') || promptLower.includes('cooling')) {
+        programType = 'temperature';
+        responseMessage = 'I\'ve generated a temperature control program based on your requirements. This program handles heating and cooling based on temperature setpoints and hysteresis.';
+    } else if (promptLower.includes('motor') || promptLower.includes('start') || promptLower.includes('stop') || promptLower.includes('speed')) {
+        programType = 'motor';
+        responseMessage = 'I\'ve created a motor control program that includes start/stop functionality, emergency stop, and speed control features.';
+    } else if (promptLower.includes('count') || promptLower.includes('counter') || promptLower.includes('increment')) {
+        programType = 'counter';
+        responseMessage = 'I\'ve generated a counter program with rising edge detection that counts pulses and includes a reset function.';
+    } else {
+        responseMessage = 'I\' ve generated a ${currentDefaultProgram} control program based on your requirements. You can view, copy, or download it from the panel on the right.';
     }
+    
+    if (programType !== currentDefaultProgram) {
+        currentDefaultProgram = programType;
+        
+        document.querySelectorAll('.program-btn').forEach(btn => {
+            if (btn.getAttribute('data-program') === programType) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+    
+    setTimeout(() => {
+        removeTypingIndicator();
+        addMessage('assistant', responseMessage);
+        
+        setTimeout(() => {
+            addMessage('assistant', 'You can switch between Structured Text and Ladder Logic formats using the selector above the code. Feel free to ask if you need any modifications to the program.');
+        }, 1000);
+        
+        updateCodeOutput(formatSelector.value);
+    }, 1500);
+}
 
     function addMessage(type, content) {
         const messageDiv = document.createElement('div');

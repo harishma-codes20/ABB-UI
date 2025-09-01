@@ -45,7 +45,54 @@
                         <textarea id="promptInput" placeholder="Describe your PLC requirements here..."></textarea>
                         <div class="input-controls">
                             <button class="btn btn-icon" title="Attach File"><i class="fas fa-paperclip"></i></button>
-                            <button class="btn btn-primary" id="sendPrompt"><i class="fas fa-paper-plane"></i> Send</button>
+                            <button class="btn btn-primary" id="sendPrompt" onclick="sendToN8N()" ><i class="fas fa-paper-plane"></i> Send</button>
+    <script>
+function sendToN8N() {
+  const inputEl = document.getElementById('promptInput');
+  const chatMessages = document.getElementById('chatMessages');
+  const codeOutput = document.getElementById('codeOutput');
+
+  const userMessage = inputEl.value.trim();
+  if (!userMessage) return;
+
+  // ✅ Add user message to chat box
+  const messageEl = document.createElement('div');
+  messageEl.classList.add('user-message');
+  messageEl.innerHTML = `<p>${userMessage}</p>`;
+  chatMessages.appendChild(messageEl);
+  chatMessages.scrollTop = chatMessages.scrollHeight; // auto scroll
+
+  // Clear input after sending
+  inputEl.value = "";
+
+  // Send to n8n
+  const data = { value: userMessage };
+
+  fetch('http://localhost:5678/webhook-test/plc-generator?sessionId=my-conversation-1', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(result => {
+    console.log('n8n response:', result);
+
+    // ✅ Show response in output box
+    if (result.generatedCode) {
+      codeOutput.innerHTML = `<code>${result.generatedCode}</code>`;
+    }
+
+    // ✅ Optionally also add bot reply to chat
+    const botEl = document.createElement('div');
+    botEl.classList.add('bot-message');
+    botEl.innerHTML = `<p>Generated PLC code available in output section.</p>`;
+    chatMessages.appendChild(botEl);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  })
+  .catch(error => console.error('Error:', error));
+}
+</script>
+
                         </div>
                     </div>
                 </div>
